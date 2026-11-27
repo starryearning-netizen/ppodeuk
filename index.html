@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>뽀득 · 안경 닦기</title>
+<meta name="description" content="더러워진 안경을 천으로 문질러 반짝반짝하게. 세척제와 입김까지, 손맛 좋은 안경 닦기 미니 게임.">
+<meta name="theme-color" content="#a3acb4">
+<meta property="og:type" content="website">
+<meta property="og:title" content="뽀득 · 안경 닦기">
+<meta property="og:description" content="더러워진 안경을 천으로 문질러 반짝반짝하게. 다 닦으면 당신의 안경 닦기 타입이 나와요.">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23a3acb4'/%3E%3Cg fill='%23e8f4fb' stroke='%231d2329' stroke-width='5'%3E%3Crect x='6' y='22' width='22' height='18' rx='6'/%3E%3Crect x='36' y='22' width='22' height='18' rx='6'/%3E%3C/g%3E%3Cpath d='M28 29q4-4 8 0' fill='none' stroke='%231d2329' stroke-width='5'/%3E%3Cpath d='M12 27l5-3' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 말수 없는 장난감 — 닦는 손맛만 남긴다
+   IDEA: 회색 매트 위에 떠 있는 안경 하나와 손에 쥔 극세사 천
+   PICTURE: 화면 전체가 3D 장면, 버튼은 모서리의 흰 알약 세 개뿐
+   COLOUR and TYPE: 돼지 게임 같은 회색 바탕, 흰 알약 버튼, 잉크 #1d2329 / Noto Sans KR(굵은 고딕)
+   LAYOUT: 왼쪽 위 '처음으로', 오른쪽 위 소리·진동 */
+:root{color-scheme:light;--bg:#a3acb4;--ink:#1d2329}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.5 'Noto Sans KR',system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:none}
+.vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 45%,transparent 55%,rgba(40,50,60,.25))}
+.pill{position:fixed;top:max(12px,env(safe-area-inset-top));display:flex;gap:8px;z-index:3}
+.pill.l{left:12px}.pill.r{right:12px}
+button{font:700 16px/1 'Noto Sans KR',sans-serif;letter-spacing:-.02em;color:var(--ink);border:0;border-radius:99px;min-height:44px;min-width:44px;padding:0 16px;background:rgba(255,255,255,.92);box-shadow:0 2px 10px rgba(20,30,40,.15);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button:hover{background:#fff}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.ic{padding:0;width:44px}
+.ic svg{width:22px;height:22px}
+.ic .off{display:none}
+.ic[aria-pressed=false] .on{display:none}
+.ic[aria-pressed=false] .off{display:block}
+.ic[aria-pressed=false]{opacity:.75}
+#ring{position:fixed;left:0;top:0;width:36px;height:36px;margin:-18px 0 0 -18px;pointer-events:none;opacity:0;z-index:2}
+#ring svg{display:block;width:100%;height:100%;transition:transform .12s}
+#ring.down svg{transform:scale(.8)}
+#ring.down .w{stroke:#f2c230}
+#ring.boost .w{stroke:#7fd3ff}
+#ring.boost svg{transform:scale(1.35)}
+#start{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:rgba(150,160,170,.45);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);z-index:4}
+#start[hidden]{display:none}
+.panel{text-align:center}
+.panel h1{font-size:clamp(64px,14vw,112px);line-height:1;margin:0;font-weight:900;letter-spacing:-.04em;color:#fff;text-shadow:0 4px 18px rgba(20,30,40,.25)}
+.panel p{margin:10px 0 22px;font-size:18px;font-weight:500;color:#fff;text-shadow:0 2px 8px rgba(20,30,40,.3)}
+.panel button{font-size:20px;min-height:56px;padding:0 40px;background:#f2c230}
+.panel button:disabled{background:rgba(255,255,255,.85);cursor:default}
+.star{position:fixed;width:26px;height:26px;margin:-13px 0 0 -13px;background:#fff;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);pointer-events:none;animation:tw 1.1s ease-out forwards;filter:drop-shadow(0 0 6px #fff8c8);z-index:2}
+@keyframes tw{0%{transform:scale(0) rotate(0);opacity:1}50%{transform:scale(1.2) rotate(40deg);opacity:1}100%{transform:scale(0) rotate(90deg);opacity:0}}
+/* 다 닦은 뒤: 안경의 한마디(말풍선) + 타입 카드 */
+.bubble{position:fixed;left:50%;top:0;z-index:3;transform:translate(-50%,-100%) scale(.6);opacity:0;pointer-events:none;background:#fff;color:#1a1a1a;border-radius:28px;padding:16px 26px;max-width:min(520px,86vw);font-weight:900;font-size:clamp(19px,2.6vw,26px);line-height:1.35;letter-spacing:-.03em;text-align:center;text-wrap:balance;word-break:keep-all;box-shadow:0 8px 28px rgba(20,30,40,.18);transition:transform .35s cubic-bezier(.3,1.6,.5,1),opacity .2s}
+.bubble::after{content:"";position:absolute;left:50%;bottom:-11px;margin-left:-12px;border:12px solid transparent;border-bottom:0;border-top-color:#fff}
+.bubble.show{transform:translate(-50%,-100%) scale(1);opacity:1}
+.result{position:fixed;left:50%;bottom:max(22px,env(safe-area-inset-bottom));z-index:3;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:rgba(255,255,255,.94);border-radius:24px;padding:16px 20px 16px 24px;display:flex;align-items:center;gap:20px;box-shadow:0 10px 30px rgba(20,30,40,.18);transition:transform .35s ease,opacity .35s;width:max-content;max-width:calc(100vw - 24px)}
+.result.show{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+.result small{display:block;font-size:13px;font-weight:500;color:#5b6670}
+.result b{display:block;font-size:24px;font-weight:900;letter-spacing:-.04em;line-height:1.25}
+.result span{display:block;font-size:14px;color:#5b6670;margin-top:2px}
+.result span em{font-style:normal;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.result button{background:#f2c230;flex:none;padding:0 20px;min-height:48px}
+@media(max-width:560px){.result{flex-direction:column;align-items:stretch;text-align:center;gap:12px;padding:16px}.result button{width:100%}}
+/* 도구 막대: 천 / 세척제 / 입김 */
+.tools{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3;display:flex;gap:6px;padding:6px;background:rgba(255,255,255,.9);border-radius:99px;box-shadow:0 6px 20px rgba(20,30,40,.16);transition:opacity .25s}
+.tools[hidden]{display:none}
+.tools button{box-shadow:none;background:transparent;min-height:44px;padding:0 16px 0 12px;font-size:15px}
+.tools button svg{width:22px;height:22px}
+.tools button[aria-pressed=true]{background:#1d2329;color:#fff}
+.tools .key{font-size:11px;font-weight:500;opacity:.55;margin-left:2px}
+.hint{position:fixed;left:50%;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 66px);transform:translateX(-50%);z-index:3;font-size:13px;font-weight:500;color:#fff;text-shadow:0 1px 4px rgba(20,30,40,.4);white-space:nowrap;pointer-events:none}
+.toast{position:fixed;left:50%;top:max(66px,calc(env(safe-area-inset-top) + 56px));transform:translate(-50%,-8px);z-index:3;background:rgba(29,35,41,.88);color:#fff;font-size:15px;font-weight:500;padding:10px 18px;border-radius:99px;max-width:calc(100vw - 32px);text-align:center;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;word-break:keep-all}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.puff{position:fixed;width:180px;height:180px;margin:-90px 0 0 -90px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.55),rgba(255,255,255,0) 65%);pointer-events:none;z-index:2;animation:puff .9s ease-out forwards}
+@keyframes puff{0%{transform:scale(.3);opacity:0}30%{opacity:1}100%{transform:scale(1.3);opacity:0}}
+@media(max-width:560px){.tools button{padding:0 12px 0 10px}.tools .key,.hint{display:none}}
+@media(prefers-reduced-motion:reduce){.star,.puff{display:none}.bubble,.result,.toast{transition:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="vig"></div>
+
+<div class="pill l"><button id="home">← 처음으로</button></div>
+<div class="pill r">
+  <button class="ic" id="snd" aria-pressed="true" aria-label="소리">
+    <svg class="on" viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <svg class="off" viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+  </button>
+  <button class="ic" id="vib" aria-pressed="true" aria-label="진동">
+    <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4.5 8v8M19.5 8v8M2 10.5v3M22 10.5v3"/></svg>
+    <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="8" y="4" width="8" height="16" rx="2"/><path d="M3 3l18 18"/></svg>
+  </button>
+</div>
+
+<div id="ring"><svg viewBox="0 0 36 36" fill="none" stroke-linecap="round"><path d="M18 5v26M5 18h26" stroke="rgba(20,28,36,.55)" stroke-width="4.5"/><path class="w" d="M18 5v26M5 18h26" stroke="#fff" stroke-width="2.2"/></svg></div>
+
+<div class="tools" id="tools" hidden>
+  <button data-tool="cloth" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 5h14v9l-3 2-3-2-3 2-3-2-2 1z"/><path d="M9 9h6"/></svg>천<span class="key">1</span></button>
+  <button data-tool="spray" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="10" width="8" height="11" rx="2"/><path d="M9 10V7h5l3 2M8 7h7M19 5l1.5-1M19.5 8h2M19 11l1.5 1"/></svg>세척제<span class="key">2</span></button>
+  <button data-tool="breath" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7"/></svg>입김<span class="key">3</span></button>
+</div>
+<div class="hint" id="hint" hidden>우클릭으로 도구 바꾸기 · 렌즈 밖을 끌면 회전 · 휠로 확대</div>
+<div class="toast" id="toast" role="status"></div>
+<div class="bubble" id="bubble" role="status"></div>
+<div class="result" id="result">
+  <div><small>당신은</small><b id="rType"></b><span id="rDesc"></span></div>
+  <button id="again">한 번 더 닦기</button>
+</div>
+
+<div id="start">
+  <div class="panel">
+    <h1>뽀득</h1>
+    <p>렌즈를 문질러 깨끗하게 닦아 주세요</p>
+    <button id="go" disabled>불러오는 중…</button>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const $ = id => document.getElementById(id);
+const canvas = $('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xa3acb4);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+sun.position.set(1.5, 2.5, 3);
+scene.add(sun, new THREE.HemisphereLight(0xffffff, 0x8a939b, 0.5));
+
+const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 50);
+const rig = new THREE.Group();
+scene.add(rig);
+const baseQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(.08, .18, 0)), spinQ = new THREE.Quaternion();
+const AX = new THREE.Vector3(1, 0, 0), AY = new THREE.Vector3(0, 1, 0), qa = new THREE.Quaternion();
+const targetQ = baseQ.clone(), prevRigQ = new THREE.Quaternion(), curRigQ = new THREE.Quaternion(), stepQ = new THREE.Quaternion();
+const MAX_TURN = 4;                 // 안경이 도는 최대 속도(라디안/초): 빠르게 휘둘러도 천이 따라올 수 있게
+
+// ---------- 얼룩 ----------
+const S = 512;
+const KINDS = { haze: 1, dust: 1, fog: 1, finger: 1, water: 1, grease: 1, spray: 1, breath: 1 };
+const OILY = { finger: 1, grease: 1 };   // 마른 천으로는 잘 안 지워지고, 세척제·입김으로 적시면 한 번에 지워짐
+const INNER = [{ finger: 2 }, { fog: 1 }, { dust: 2, finger: 1 }, { water: 4 }, { finger: 1, grease: 1 }];
+const MIXES = [
+  { finger: 4, grease: 2, dust: 1 },
+  { fog: 1, water: 5, dust: 2 },
+  { fog: 1, grease: 4, finger: 1 },
+  { water: 11, finger: 1 },
+  { dust: 5, finger: 2, water: 2 }
+];
+let mixIdx = Math.floor(Math.random() * MIXES.length);
+const R = (a, b) => a + Math.random() * (b - a);
+function mk(w = S, h = S) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+
+const brush = (() => {
+  const c = mk(128, 128), g = c.getContext('2d');
+  const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  r.addColorStop(0, 'rgba(0,0,0,1)'); r.addColorStop(.6, 'rgba(0,0,0,1)'); r.addColorStop(.85, 'rgba(0,0,0,.6)'); r.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+  return c;
+})();
+
+const lenses = [];
+function buildMask(geo) {
+  const m = mk(), g = m.getContext('2d'), uv = geo.attributes.uv, idx = geo.index;
+  g.fillStyle = '#fff'; g.strokeStyle = '#fff'; g.lineWidth = 1.2;
+  const n = idx ? idx.count : uv.count;
+  for (let i = 0; i < n; i += 3) {
+    g.beginPath();
+    for (let k = 0; k < 3; k++) {
+      const v = idx ? idx.getX(i + k) : i + k;
+      k ? g.lineTo(uv.getX(v) * S, uv.getY(v) * S) : g.moveTo(uv.getX(v) * S, uv.getY(v) * S);
+    }
+    g.closePath(); g.fill(); g.stroke();
+  }
+  return m;
+}
+function randIn(L) {
+  for (let t = 0; t < 200; t++) {
+    const x = Math.random() * S, y = Math.random() * S;
+    if (L.maskData[((y | 0) * S + (x | 0)) * 4 + 3] > 200) return [x, y];
+  }
+  return [S / 2, S / 2];
+}
+const draw = {
+  haze(g) {           // 렌즈 전체를 뿌옇게 덮는 기본 때 — 닦은 곳과 안 닦은 곳이 확실히 갈림
+    g.fillStyle = 'rgba(232,230,220,.5)'; g.fillRect(0, 0, S, S);
+    for (let i = 0; i < 60; i++) {
+      const x = Math.random() * S, y = Math.random() * S, r = R(20, 70), gr = g.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, `rgba(205,196,175,${R(.15, .35)})`); gr.addColorStop(1, 'rgba(205,196,175,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+    }
+  },
+  finger(g, L) {
+    const [x, y] = randIn(L), s = R(45, 70);
+    g.save(); g.translate(x, y); g.rotate(R(-1, 1));
+    const bl = g.createRadialGradient(0, 0, 0, 0, 0, s);
+    bl.addColorStop(0, 'rgba(238,230,212,.5)'); bl.addColorStop(1, 'rgba(238,230,212,0)');
+    g.fillStyle = bl; g.beginPath(); g.ellipse(0, 0, s * .8, s, 0, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(250,246,234,.85)'; g.lineCap = 'round';
+    for (let i = 0; i < 15; i++) {
+      const rx = s * (.08 + i * .052), ry = rx * 1.28;
+      g.lineWidth = R(1.4, 2.4);
+      let a = R(0, 6.28);
+      while (a < 12) { const len = R(.5, 1.6); g.beginPath(); g.ellipse(R(-1, 1), i * .4, rx, ry, 0, a, a + len); g.stroke(); a += len + R(.15, .5); }
+    }
+    g.restore();
+  },
+  grease(g, L) {
+    const [x, y] = randIn(L), s = R(30, 62);
+    for (let i = 0; i < 5; i++) {
+      const cx = x + R(-s, s) * .6, cy = y + R(-s, s) * .6, r = s * R(.3, .7);
+      const gr = g.createRadialGradient(cx, cy, 0, cx, cy, r);
+      gr.addColorStop(0, 'rgba(236,140,40,.42)'); gr.addColorStop(.7, 'rgba(240,160,60,.3)'); gr.addColorStop(1, 'rgba(240,160,60,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
+    }
+    g.fillStyle = 'rgba(255,200,120,.6)';
+    for (let i = 0; i < 14; i++) { g.beginPath(); g.arc(x + R(-s, s), y + R(-s, s), R(1, 3.5), 0, 7); g.fill(); }
+  },
+  dust(g, L) {
+    for (let i = 0; i < 70; i++) {
+      const [x, y] = randIn(L);
+      g.fillStyle = Math.random() < .75 ? `rgba(252,250,244,${R(.5, .9)})` : `rgba(90,78,66,${R(.4, .7)})`;
+      g.beginPath(); g.arc(x, y, R(.7, 2.6), 0, 7); g.fill();
+    }
+    g.strokeStyle = 'rgba(250,248,240,.6)'; g.lineWidth = .9;
+    for (let i = 0; i < 4; i++) {
+      const [x, y] = randIn(L);
+      g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + R(-20, 20), y + R(-20, 20), x + R(-30, 30), y + R(-30, 30)); g.stroke();
+    }
+  },
+  fog(g) {
+    g.fillStyle = 'rgba(240,244,246,.75)'; g.fillRect(0, 0, S, S);
+    for (let i = 0; i < 1400; i++) {
+      g.fillStyle = `rgba(255,255,255,${R(.08, .3) * .88})`;
+      g.beginPath(); g.arc(Math.random() * S, Math.random() * S, R(.6, 2.2), 0, 7); g.fill();
+    }
+  },
+  water(g, L) {
+    const [x, y] = randIn(L), r = R(8, 26);
+    g.fillStyle = 'rgba(228,236,240,.14)'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(250,252,253,.9)'; g.lineWidth = R(2, 3.4);
+    g.beginPath();
+    for (let a = 0; a <= 6.3; a += .3) { const rr = r * (1 + R(-.06, .06)); g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+    g.closePath(); g.stroke();
+  }
+};
+
+// AI로 만든 렌즈 메시는 표면이 울퉁불퉁해 유리처럼 보이면 왜곡됨
+// → 원래 렌즈는 숨기고, 같은 자리에 완전 평면 렌즈를 코드로 만들어 씀
+function makeFlatLens(orig) {
+  orig.visible = false;
+  const og = orig.geometry;
+  og.computeBoundingBox();
+  const bb = og.boundingBox, pos = og.attributes.position;
+  const cx = (bb.min.x + bb.max.x) / 2, cy = (bb.min.y + bb.max.y) / 2;
+  const size = Math.max(bb.max.x - bb.min.x, bb.max.y - bb.min.y);
+  let zs = 0, zn = 0;                                  // 렌즈 바깥 면의 평균 높이
+  const zmid = (bb.min.z + bb.max.z) / 2;
+  for (let i = 0; i < pos.count; i++) { const z = pos.getZ(i); if (z >= zmid) { zs += z; zn++; } }
+  // 원래 렌즈의 UV(정면 평면 투영)로 알 구멍 모양 마스크를 만들고, 정사각 평면을 그 모양으로 잘라 씀
+  const mask = buildMask(og);
+  const maskTex = new THREE.CanvasTexture(mask);
+  maskTex.flipY = false;
+  const geo = new THREE.PlaneGeometry(1, 1);
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i));   // 캔버스 좌표(위→아래)와 맞춤
+  const glass = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({
+    color: 0xffffff, roughness: .1, metalness: 0, transparent: true, opacity: .14,
+    alphaMap: maskTex, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1.6,
+    side: THREE.DoubleSide, depthWrite: false
+  }));
+  glass.name = orig.name;                              // lens_L / lens_R
+  glass.position.set(cx, cy, zs / Math.max(1, zn));
+  glass.scale.set(size, size, 1);
+  glass.renderOrder = 1;
+  orig.parent.add(glass);
+  orig.name += '_hidden';
+  // 같은 평면의 앞면 = 바깥 얼룩, 뒷면 = 안쪽 얼룩
+  setupSurface(glass, geo, mask, 'out', THREE.FrontSide);
+  setupSurface(glass, geo, mask, 'in', THREE.BackSide);
+}
+function setupSurface(lensMesh, geo, mask, face, side) {
+  const maskData = mask.getContext('2d').getImageData(0, 0, S, S).data;
+  const disp = mk(), dctx = disp.getContext('2d');
+  const tex = new THREE.CanvasTexture(disp);
+  tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const dirt = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
+    map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: .45, transparent: true, depthWrite: false,
+    roughness: .7, metalness: 0, side, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+  }));
+  dirt.renderOrder = 2;
+  lensMesh.add(dirt);
+  const layers = {};
+  for (const k in KINDS) { const c = mk(); layers[k] = { cv: c, g: c.getContext('2d') }; }
+  let area = 0; for (let i = 3; i < maskData.length; i += 4) if (maskData[i] > 200) area++;
+  const wet = mk(), wg = wet.getContext('2d');
+  lenses.push({ mesh: dirt, face, area, wet, wg, wetUntil: 0, drops: [], mask, maskData, layers, disp, dctx, tex, init: 1, last: null, dirty: false, done: false, shine: 0 });
+}
+function composite(L, shine = -1) {
+  const g = L.dctx;
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  g.clearRect(0, 0, S, S);
+  for (const k in L.layers) g.drawImage(L.layers[k].cv, 0, 0);
+  for (const d of L.drops) drawDrop(g, d.x, d.y, d.r, 1.25);   // 흘러내리는 중인 물방울 머리
+  if (shine >= 0) {
+    const x = -S * .5 + shine * S * 2, gr = g.createLinearGradient(x - 90, 0, x + 90, S * .5);
+    gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.5, 'rgba(255,255,255,.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, S, S);
+  }
+  g.globalCompositeOperation = 'destination-in';
+  g.drawImage(L.mask, 0, 0);
+  L.tex.needsUpdate = true;
+}
+const sampler = mk(64, 64), sctx = sampler.getContext('2d', { willReadFrequently: true });
+function alphaSum(L) {
+  sctx.clearRect(0, 0, 64, 64); sctx.drawImage(L.disp, 0, 0, 64, 64);
+  const d = sctx.getImageData(0, 0, 64, 64).data; let s = 0;
+  for (let i = 3; i < d.length; i += 4) s += d[i];
+  return s;
+}
+function dirtyUp() {
+  mixIdx = (mixIdx + 1 + Math.floor(Math.random() * (MIXES.length - 1))) % MIXES.length;
+  for (const L of lenses) {
+    const mix = L.face === 'out' ? MIXES[mixIdx] : INNER[Math.floor(Math.random() * INNER.length)];
+    for (const k in L.layers) L.layers[k].g.clearRect(0, 0, S, S);
+    L.wg.clearRect(0, 0, S, S); L.wetUntil = 0; L.drops.length = 0;
+    draw.haze(L.layers.haze.g);
+    for (const k in mix) for (let i = 0; i < mix[k]; i++) draw[k](L.layers[k].g, L);
+    composite(L);
+    L.init = Math.max(1, alphaSum(L));
+    L.last = null; L.done = false; L.shine = 0;
+  }
+}
+
+// ---------- 천: 가운데를 집은 극세사 천 ----------
+const CN = 30, CSIZE = 1.45, CSTEP = CSIZE / CN, CW = CN + 1, CC = CW * CW, CM = CN / 2;
+const cpos = new Float32Array(CC * 3), cprev = new Float32Array(CC * 3), cold = new Float32Array(CC * 3);
+const cgeo = new THREE.PlaneGeometry(CSIZE, CSIZE, CN, CN);
+const texL = new THREE.TextureLoader();
+// 안경닦이 한 장을 통째로 입힘 (지그재그 가장자리는 알파로 잘라냄)
+const cmap = texL.load('cloth_color.jpg'), cnor = texL.load('cloth_normal.jpg'), calpha = texL.load('cloth_alpha.png');
+for (const tx of [cmap, cnor, calpha]) tx.anisotropy = 8;
+cmap.colorSpace = THREE.SRGBColorSpace;
+const clothMesh = new THREE.Mesh(cgeo, new THREE.MeshPhysicalMaterial({
+  map: cmap, normalMap: cnor, normalScale: new THREE.Vector2(.6, .6), alphaMap: calpha, alphaTest: .5, roughness: .95, metalness: 0,
+  sheen: 1, sheenRoughness: .5, sheenColor: new THREE.Color(0xdfe6f0), side: THREE.DoubleSide, envMapIntensity: .6
+}));
+clothMesh.frustumCulled = false;
+scene.add(clothMesh);
+const cid = (i, j) => j * CW + i;
+const conList = [];
+for (let j = 0; j < CW; j++) for (let i = 0; i < CW; i++) {
+  for (const [di, dj, k] of [[1, 0, 1], [0, 1, 1], [1, 1, .35], [-1, 1, .35], [2, 0, .12], [0, 2, .12]]) {
+    const a = i + di, b = j + dj;
+    if (a < 0 || a >= CW || b >= CW) continue;
+    conList.push(cid(i, j), cid(a, b), Math.hypot(di, dj) * CSTEP, k);
+  }
+}
+const CON = new Float32Array(conList);
+const EDGE = new Uint32Array(conList.filter((_, i) => i % 4 < 2).filter((_, i, arr) => conList[Math.floor(i / 2) * 4 + 3] === 1));
+const pinIdx = [cid(CM, CM), cid(CM - 1, CM), cid(CM + 1, CM), cid(CM, CM - 1), cid(CM, CM + 1)];
+const pinOff = [[0, 0], [-1, 0], [1, 0], [0, 1], [0, -1]];      // 손끝으로 오므려 집은 모양 (화면과 나란한 방향으로만)
+const PIN_SPREAD = .03;
+// 각 점이 집은 곳에서 떨어질 수 있는 최대 거리 (천을 평평하게 폈을 때 거리 기준) → 한쪽만 길게 늘어나지 않게
+const REACH = new Float32Array(CC);
+for (let j = 0; j < CW; j++) for (let i = 0; i < CW; i++) REACH[cid(i, j)] = Math.hypot(i - CM, j - CM) * CSTEP * 1.06 + .03;
+function clothInit(px, py, pz) {
+  for (let j = 0; j < CW; j++) for (let i = 0; i < CW; i++) {
+    const o = cid(i, j) * 3;
+    cpos[o] = px + (i - CM) * CSTEP * .35;
+    cpos[o + 1] = py - (Math.abs(i - CM) + Math.abs(j - CM)) * CSTEP * .7;
+    cpos[o + 2] = pz + (j - CM) * CSTEP * .35;
+    cprev[o] = cpos[o]; cprev[o + 1] = cpos[o + 1]; cprev[o + 2] = cpos[o + 2];
+  }
+}
+const pinW = pinOff.map(() => new THREE.Vector3()), camR = new THREE.Vector3(), camU = new THREE.Vector3();
+let onTop = false;                          // 천을 테(또는 다리) 위에 걸쳐 놓는 중
+function clothStep(h, pin) {
+  const gy = -15 * h * h;   // 힘없이 축 처지되(굽힘 약하게), 공기저항을 크게 해 찰랑거리지 않게
+  cold.set(cpos);           // 이번 단계 시작 위치: 안경을 한 번에 통과하려는 점을 되돌리는 데 씀
+  for (let o = 0; o < CC * 3; o += 3) {
+    const x = cpos[o], y = cpos[o + 1], z = cpos[o + 2];
+    cpos[o] += (x - cprev[o]) * .88;
+    cpos[o + 1] += (y - cprev[o + 1]) * .88 + gy;
+    cpos[o + 2] += (z - cprev[o + 2]) * .88;
+    cprev[o] = x; cprev[o + 1] = y; cprev[o + 2] = z;
+  }
+  if (onTop && colliders.length) {          // 테 위에 걸칠 때: 천의 뒤쪽 절반은 뒤로, 앞쪽 절반은 앞으로 살짝 → 수건처럼 양쪽으로 걸쳐짐
+    const me = RM.elements, ax = me[8], ay = me[9], az = me[10], k = 6 * h * h;
+    for (let j = 0; j < CW; j++) {
+      const sg = j < CM ? k : j > CM ? -k : 0;     // 집은 점 배치(위 행 = 앞)와 같은 방향
+      if (!sg) continue;
+      for (let i = 0; i < CW; i++) { const o = cid(i, j) * 3; cpos[o] += ax * sg; cpos[o + 1] += ay * sg; cpos[o + 2] += az * sg; }
+    }
+  }
+  // 집은 점들: 화면 오른쪽·위 방향으로만 살짝 벌리고, 각각 안경 밖에 있게
+  camR.setFromMatrixColumn(camera.matrixWorld, 0); camU.setFromMatrixColumn(camera.matrixWorld, 1);
+  if (onTop) { camR.setFromMatrixColumn(RM, 0); camU.setFromMatrixColumn(RM, 2); }   // 테 위에 올릴 땐 수평으로 펼쳐 앞뒤로 흘러내리게
+  for (let n = 0; n < pinW.length; n++) {
+    pinW[n].copy(pin).addScaledVector(camR, pinOff[n][0] * PIN_SPREAD).addScaledVector(camU, pinOff[n][1] * PIN_SPREAD);
+    pushOut(pinW[n]);
+  }
+  const p0 = pinW[0];
+  for (let it = 0; it < 21; it++) {
+    for (let q = 0; q < CON.length; q += 4) {
+      const a = CON[q] * 3, b = CON[q + 1] * 3, r = CON[q + 2], k = CON[q + 3];
+      const dx = cpos[b] - cpos[a], dy = cpos[b + 1] - cpos[a + 1], dz = cpos[b + 2] - cpos[a + 2];
+      const d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, f = (d - r) / d * .5 * k;
+      cpos[a] += dx * f; cpos[a + 1] += dy * f; cpos[a + 2] += dz * f;
+      cpos[b] -= dx * f; cpos[b + 1] -= dy * f; cpos[b + 2] -= dz * f;
+    }
+    for (let p = 0, o = 0; p < CC; p++, o += 3) {          // 늘어남 제한
+      const dx = cpos[o] - p0.x, dy = cpos[o + 1] - p0.y, dz = cpos[o + 2] - p0.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz), mx = REACH[p];
+      if (d > mx && !blocked(p0.x, p0.y, p0.z, cpos[o], cpos[o + 1], cpos[o + 2])) { const f = mx / d; cpos[o] = p0.x + dx * f; cpos[o + 1] = p0.y + dy * f; cpos[o + 2] = p0.z + dz * f; }
+    }
+    if (it % 2 === 1) collide(false, it % 4 === 3);
+    for (let n = 0; n < pinIdx.length; n++) {
+      const o = pinIdx[n] * 3;
+      cpos[o] = pinW[n].x; cpos[o + 1] = pinW[n].y; cpos[o + 2] = pinW[n].z;
+    }
+  }
+  collide(true, true);
+}
+// ---------- 천 ↔ 안경 충돌 ----------
+// 렌즈와 테를 통째로 하나의 단단한 물체로 봄: 앞판(테+렌즈)과 양쪽 다리를 모서리가 둥근 상자로 감쌈
+const colliders = [];                        // 안경(rig) 기준 { c: 중심, h: 반 크기, r: 모서리 반경, b: [min..., max...] }
+const RM = new THREE.Matrix4(), RMi = new THREE.Matrix4(), RMiPrev = new THREE.Matrix4();   // RMiPrev: 직전 프레임의 안경 각도 (안경이 돌면서 천을 밀 때 판단용)
+const PAD = .022;                            // 천 두께
+function addBox(minX, minY, minZ, maxX, maxY, maxZ) {
+  const c = [(minX + maxX) / 2, (minY + maxY) / 2, (minZ + maxZ) / 2], h = [(maxX - minX) / 2, (maxY - minY) / 2, (maxZ - minZ) / 2];
+  colliders.push({ c, h, r: Math.min(.018, h[0], h[1], h[2]), b: [minX, minY, minZ, maxX, maxY, maxZ] });
+}
+function buildColliders(frameMesh) {
+  rig.updateMatrixWorld(true);
+  const toRig = new THREE.Matrix4().copy(rig.matrixWorld).invert().multiply(frameMesh.matrixWorld);
+  const pos = frameMesh.geometry.attributes.position, v = new THREE.Vector3();
+  const all = new THREE.Box3(); const pts = [];
+  for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(toRig); all.expandByPoint(v); pts.push(v.x, v.y, v.z); }
+  const front = all.max.z, depth = .09;
+  colliders.length = 0;
+  addBox(all.min.x, all.min.y, front - depth, all.max.x, all.max.y, front);   // 앞판(테 + 렌즈 통째로)
+  for (const side of [-1, 1]) {                                               // 다리
+    const b = new THREE.Box3();
+    for (let i = 0; i < pts.length; i += 3) if (pts[i + 2] < front - depth + .01 && Math.sign(pts[i]) === side) b.expandByPoint(v.set(pts[i], pts[i + 1], pts[i + 2]));
+    if (!b.isEmpty()) addBox(b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z);
+  }
+}
+const toL = (m, x, y, z, out) => { out[0] = m[0] * x + m[4] * y + m[8] * z + m[12]; out[1] = m[1] * x + m[5] * y + m[9] * z + m[13]; out[2] = m[2] * x + m[6] * y + m[10] * z + m[14]; };
+const LP = [0, 0, 0], LQ = [0, 0, 0], NN = [0, 0, 0], NQ = [0, 0, 0], SQ = [0, 0, 0], SS = [0, 0, 0], BA = [0, 0, 0], BB = [0, 0, 0];
+// 손에서 천의 한 점까지 곧게 이은 선이 안경에 막히는지 (막히면 당기지 않음 → 천이 안경 가장자리를 돌아서 따라옴)
+function blocked(ax, ay, az, bx, by, bz) {
+  if (!colliders.length) return false;
+  const mi = RMi.elements;
+  toL(mi, ax, ay, az, BA); toL(mi, bx, by, bz, BB);
+  for (const c of colliders) {
+    let t0 = 0, t1 = 1, hit = true;
+    for (let i = 0; i < 3; i++) {
+      const lo = c.b[i], hi = c.b[i + 3], d = BB[i] - BA[i];
+      if (Math.abs(d) < 1e-9) { if (BA[i] < lo || BA[i] > hi) { hit = false; break; } }
+      else { let u = (lo - BA[i]) / d, v = (hi - BA[i]) / d; if (u > v) { const t = u; u = v; v = t; } if (u > t0) t0 = u; if (v < t1) t1 = v; if (t0 > t1) { hit = false; break; } }
+    }
+    if (hit) return true;
+  }
+  return false;
+}
+// 둥근 상자까지의 거리(밖 +, 안 -)와 밀어낼 방향
+function sdf(bx, p, n) {
+  for (let i = 0; i < 3; i++) { const d = p[i] - bx.c[i]; SS[i] = d < 0 ? -1 : 1; SQ[i] = Math.abs(d) - (bx.h[i] - bx.r); }
+  const ox = Math.max(SQ[0], 0), oy = Math.max(SQ[1], 0), oz = Math.max(SQ[2], 0), ol = Math.sqrt(ox * ox + oy * oy + oz * oz);
+  const inn = Math.min(Math.max(SQ[0], SQ[1], SQ[2]), 0);
+  if (n) {
+    if (ol > 1e-9) { n[0] = ox / ol * SS[0]; n[1] = oy / ol * SS[1]; n[2] = oz / ol * SS[2]; }
+    else { const k = SQ[0] > SQ[1] ? (SQ[0] > SQ[2] ? 0 : 2) : (SQ[1] > SQ[2] ? 1 : 2); n[0] = n[1] = n[2] = 0; n[k] = SS[k]; }
+  }
+  return ol + inn - bx.r;
+}
+function collide(friction, edges) {
+  if (!colliders.length) return;
+  const m = RM.elements, mi = RMi.elements;
+  for (let o = 0; o < CC * 3; o += 3) {
+    toL(mi, cpos[o], cpos[o + 1], cpos[o + 2], LP);
+    let hit = false;
+    for (let round = 0; round < 2 && (round === 0 || hit); round++) for (const bx of colliders) {   // 렌즈 뒤 ↔ 다리 사이 같은 오목한 구석은 두 번 확인
+      const e = bx.b;                        // 멀리 있는 점은 바로 건너뜀
+      if (LP[0] < e[0] - PAD || LP[0] > e[3] + PAD || LP[1] < e[1] - PAD || LP[1] > e[4] + PAD || LP[2] < e[2] - PAD || LP[2] > e[5] + PAD) continue;
+      let d = sdf(bx, LP, NN);
+      if (d >= PAD) continue;
+      if (d < 0) {                           // 안경 속으로 들어왔으면: 들어오기 전에 있던 쪽 면으로 밀어냄 (반대편으로 빠져나가지 않고 표면을 따라 미끄러짐)
+        toL(RMiPrev.elements, cold[o], cold[o + 1], cold[o + 2], LQ);
+        if (sdf(bx, LQ, NQ) >= 0) {
+          for (let r = 0; r < 3; r++) { const dd = sdf(bx, LP, null); if (dd >= PAD) break; const k = PAD - dd; LP[0] += NQ[0] * k; LP[1] += NQ[1] * k; LP[2] += NQ[2] * k; }
+          d = sdf(bx, LP, NN);
+        }
+      }
+      if (d < PAD) { const k = PAD - d; LP[0] += NN[0] * k; LP[1] += NN[1] * k; LP[2] += NN[2] * k; }
+      hit = true;
+    }
+    if (!hit) continue;
+    const nx = m[0] * LP[0] + m[4] * LP[1] + m[8] * LP[2] + m[12], ny = m[1] * LP[0] + m[5] * LP[1] + m[9] * LP[2] + m[13], nz = m[2] * LP[0] + m[6] * LP[1] + m[10] * LP[2] + m[14];
+    cpos[o] = nx; cpos[o + 1] = ny; cpos[o + 2] = nz;
+    if (friction) {                          // 살짝만 붙잡음: 손을 떼면 천이 따라옴 (테 위에 걸쳐 둘 땐 더 붙잡아서 미끄러져 내려가지 않게)
+      const fr = onTop ? .7 : .2;
+      cprev[o] += (nx - cprev[o]) * fr; cprev[o + 1] += (ny - cprev[o + 1]) * fr; cprev[o + 2] += (nz - cprev[o + 2]) * fr;
+    }
+  }
+  // 이웃한 두 점 사이(천의 면)가 안경 모서리를 가로지르면 양쪽 점을 함께 밀어내 모서리를 감싸게 함
+  if (!edges) return;
+  const EP = PAD * .7;
+  for (let q = 0; q < EDGE.length; q += 2) {
+    const a = EDGE[q] * 3, b = EDGE[q + 1] * 3;
+    toL(mi, (cpos[a] + cpos[b]) * .5, (cpos[a + 1] + cpos[b + 1]) * .5, (cpos[a + 2] + cpos[b + 2]) * .5, LP);
+    for (const bx of colliders) {
+      const e = bx.b;
+      if (LP[0] < e[0] - EP || LP[0] > e[3] + EP || LP[1] < e[1] - EP || LP[1] > e[4] + EP || LP[2] < e[2] - EP || LP[2] > e[5] + EP) continue;
+      const d = sdf(bx, LP, NN);
+      if (d >= EP) continue;
+      const k = EP - d, wx = (m[0] * NN[0] + m[4] * NN[1] + m[8] * NN[2]) * k, wy = (m[1] * NN[0] + m[5] * NN[1] + m[9] * NN[2]) * k, wz = (m[2] * NN[0] + m[6] * NN[1] + m[10] * NN[2]) * k;
+      cpos[a] += wx; cpos[a + 1] += wy; cpos[a + 2] += wz; cpos[b] += wx; cpos[b + 1] += wy; cpos[b + 2] += wz;
+      LP[0] += NN[0] * k; LP[1] += NN[1] * k; LP[2] += NN[2] * k;
+    }
+  }
+}
+// 지금 안경에서 화면 쪽으로 가장 튀어나온 곳의 z (돌리면 다리가 앞으로 나옴)
+function glassesFrontZ() {
+  const m = RM.elements; let mz = -1e9;
+  for (const c of colliders) for (let k = 0; k < 8; k++) {
+    const x = c.b[k & 1 ? 3 : 0], y = c.b[k & 2 ? 4 : 1], z = c.b[k & 4 ? 5 : 2];
+    mz = Math.max(mz, m[2] * x + m[6] * y + m[10] * z + m[14]);
+  }
+  return mz;
+}
+// 커서 광선이 안경(둥근 상자들)에 처음 닿는 곳과 그 면의 바깥 방향
+const RO = [0, 0, 0], RD = [0, 0, 0], GHIT = { p: new THREE.Vector3(), n: new THREE.Vector3(), top: false };
+function rayGlasses(origin, dir) {
+  if (!colliders.length) return null;
+  const mi = RMi.elements, m = RM.elements;
+  toL(mi, origin.x, origin.y, origin.z, RO);
+  RD[0] = mi[0] * dir.x + mi[4] * dir.y + mi[8] * dir.z; RD[1] = mi[1] * dir.x + mi[5] * dir.y + mi[9] * dir.z; RD[2] = mi[2] * dir.x + mi[6] * dir.y + mi[10] * dir.z;
+  let best = 1e9, bAxis = -1, bSign = 0, bBox = null;
+  for (const c of colliders) {
+    let t0 = 0, t1 = 1e9, ax = -1, sg = 0, ok = true;
+    for (let i = 0; i < 3; i++) {
+      const lo = c.b[i], hi = c.b[i + 3];
+      if (Math.abs(RD[i]) < 1e-9) { if (RO[i] < lo || RO[i] > hi) { ok = false; break; } continue; }
+      let u = (lo - RO[i]) / RD[i], v = (hi - RO[i]) / RD[i], s2 = -1;
+      if (u > v) { const t = u; u = v; v = t; s2 = 1; }
+      if (u > t0) { t0 = u; ax = i; sg = s2; }
+      if (v < t1) t1 = v;
+      if (t0 > t1) { ok = false; break; }
+    }
+    if (ok && ax >= 0 && t0 < best) { best = t0; bAxis = ax; bSign = sg; bBox = c; }
+  }
+  if (bAxis < 0) return null;
+  const lp = [RO[0] + RD[0] * best, RO[1] + RD[1] * best, RO[2] + RD[2] * best], ln = [0, 0, 0]; ln[bAxis] = bSign;
+  // 테 윗부분(또는 다리 윗부분) 근처를 가리키면 그 위에 올려 걸치게: 위쪽 면 한가운데 위로
+  GHIT.top = false;
+  if (lp[1] > bBox.b[4] - .05) {
+    lp[0] = Math.min(bBox.b[3], Math.max(bBox.b[0], lp[0])); lp[1] = bBox.b[4]; lp[2] = (bBox.b[2] + bBox.b[5]) / 2;
+    if (bBox !== colliders[0]) lp[2] = Math.min(bBox.b[5], Math.max(bBox.b[2], lp[2] + (RO[2] - lp[2]) * 0));
+    ln[0] = 0; ln[1] = 1; ln[2] = 0; GHIT.top = true;
+  }
+  GHIT.p.set(m[0] * lp[0] + m[4] * lp[1] + m[8] * lp[2] + m[12], m[1] * lp[0] + m[5] * lp[1] + m[9] * lp[2] + m[13], m[2] * lp[0] + m[6] * lp[1] + m[10] * lp[2] + m[14]);
+  GHIT.n.set(m[0] * ln[0] + m[4] * ln[1] + m[8] * ln[2], m[1] * ln[0] + m[5] * ln[1] + m[9] * ln[2], m[2] * ln[0] + m[6] * ln[1] + m[10] * ln[2]);
+  return GHIT;
+}
+// 점 하나를 안경 밖으로 꺼냄 (손끝·집은 점용)
+function pushOut(v) {
+  if (!colliders.length) return;
+  const m = RM.elements, mi = RMi.elements;
+  toL(mi, v.x, v.y, v.z, LP);
+  for (const bx of colliders) {
+    const d = sdf(bx, LP, NN), want = PAD + .008;
+    if (d < want) { const k = want - d; LP[0] += NN[0] * k; LP[1] += NN[1] * k; LP[2] += NN[2] * k; }
+  }
+  v.set(m[0] * LP[0] + m[4] * LP[1] + m[8] * LP[2] + m[12], m[1] * LP[0] + m[5] * LP[1] + m[9] * LP[2] + m[13], m[2] * LP[0] + m[6] * LP[1] + m[10] * LP[2] + m[14]);
+}
+
+// ---------- 소리·진동 ----------
+let ac = null, noiseGain, noiseFilter, noiseBuf, breathGain, soundOn = true, vibOn = true;
+const canVib = typeof navigator.vibrate === 'function';
+function initAudio() {
+  if (ac) return;
+  try {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    const buf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
+    noiseFilter = ac.createBiquadFilter(); noiseFilter.type = 'bandpass'; noiseFilter.frequency.value = 1800; noiseFilter.Q.value = 3;
+    noiseGain = ac.createGain(); noiseGain.gain.value = 0;
+    src.connect(noiseFilter).connect(noiseGain).connect(ac.destination); src.start();
+    noiseBuf = buf;
+    const bs = ac.createBufferSource(); bs.buffer = buf; bs.loop = true;
+    const bf = ac.createBiquadFilter(); bf.type = 'lowpass'; bf.frequency.value = 650;
+    breathGain = ac.createGain(); breathGain.gain.value = 0;
+    bs.connect(bf).connect(breathGain).connect(ac.destination); bs.start();
+  } catch (e) { ac = null; }
+}
+function tone(f0, f1, dur, vol, type = 'sine', delay = 0) {
+  if (!ac || !soundOn) return;
+  const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + .05);
+}
+function buzz(p) { if (vibOn && canVib) try { navigator.vibrate(p); } catch (e) {} }
+
+$('snd').onclick = e => {
+  soundOn = !soundOn; e.currentTarget.setAttribute('aria-pressed', soundOn);
+  if (ac) { if (soundOn) ac.resume(); else noiseGain.gain.value = 0; }
+};
+$('vib').onclick = e => { vibOn = !vibOn; e.currentTarget.setAttribute('aria-pressed', vibOn); if (vibOn) buzz(20); };
+
+// ---------- 모델 불러오기 ----------
+const loader = new GLTFLoader();
+async function loadGLB(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(url + ' ' + res.status);
+  const total = +res.headers.get('content-length') || 0, reader = res.body.getReader(), parts = [];
+  let got = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value); got += value.length;
+    if (total) $('go').textContent = `불러오는 중 ${Math.round(got / total * 100)}%`;
+  }
+  const buf = await new Blob(parts).arrayBuffer();
+  return new Promise((ok, no) => loader.parse(buf, '', ok, no));
+}
+try {
+  const root = (await loadGLB('glasses.glb')).scene;
+  root.scale.setScalar(10);
+  rig.add(root);
+  const origLenses = []; let frameMesh = null;
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    if (o.name.startsWith('lens')) origLenses.push(o);
+    else if (o.material) { frameMesh = frameMesh || o; o.material.envMapIntensity = 1.1; if (o.material.normalScale) o.material.normalScale.set(.25, .25); }
+  });
+  origLenses.forEach(makeFlatLens);
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(root), c = box.getCenter(new THREE.Vector3());
+  root.position.set(-c.x, -c.y, -box.max.z + .06);
+  root.updateMatrixWorld(true);
+  if (frameMesh) buildColliders(frameMesh);
+  dirtyUp();
+  $('go').disabled = false; $('go').textContent = '시작';
+} catch (e) {
+  $('go').textContent = '불러오지 못했어요';
+  console.error(e);
+}
+
+// ---------- 닦는 방식 측정 → 타입 ----------
+const TYPES = {
+  speed:   { name: '번개손 스피드형',   desc: '빠르고 군더더기 없이 닦았어요', line: '벌써 끝났어? 나 아직 마음의 준비도 안 됐는데.' },
+  master:  { name: '장인 정신 꼼꼼형',  desc: '닦은 곳을 몇 번이고 다시 닦았어요', line: '이미 반짝였는데 세 번 더 닦아줘서… 고마워, 진짜로.' },
+  circle:  { name: '동글동글 원형파',   desc: '동그라미를 그리며 닦았어요', line: '빙글빙글 어지러웠지만 덕분에 세상이 선명해!' },
+  wave:    { name: '쓱싹쓱싹 왕복파',   desc: '좌우로 시원하게 왕복했어요', line: '쓱싹쓱싹, 군더더기 없는 손놀림이었어.' },
+  healing: { name: '느긋한 힐링형',     desc: '천천히, 여유롭게 닦았어요', line: '천천히 닦아줘서 마사지 받는 줄 알았어.' },
+  careful: { name: '신중한 콕콕형',     desc: '손을 자주 떼며 조심조심 닦았어요', line: '조심조심 닦아주는 거 다 느꼈어. 섬세하네?' },
+  sprayer: { name: '세척제 듬뿍 청결왕', desc: '세척제를 아낌없이 뿌렸어요', line: '세척제 샤워 덕분에 다시 태어난 기분이야!' },
+  breather:{ name: '하~ 입김 장인',     desc: '입김으로 녹여 가며 닦았어요', line: '하~ 할 때마다 간지러웠어. 근데 효과는 최고!' },
+  explorer:{ name: '호기심 탐험가형',   desc: '안경을 이리저리 돌려 봤어요', line: '나를 이렇게 구석구석 본 사람은 처음이야.' }
+};
+const st = {};
+function resetStats() {
+  Object.assign(st, { t0: 0, rubUV: 0, rubPx: 0, rubTime: 0, lifts: 0, turns: 0, turnPx: 0, laps: 0, flips: 0, lastAng: null, lastSign: 0, sprays: 0, breaths: 0, puffT: 0 });
+}
+resetStats();
+function pickType() {
+  const area = lenses.reduce((a, L) => a + L.area, 0) || 1;
+  const time = (performance.now() - st.t0) / 1000;
+  const ratio = st.rubUV * 80 / area;                    // 1~2면 효율적, 클수록 같은 곳을 반복
+  const speed = st.rubTime ? st.rubPx / st.rubTime : 0;  // 화면 기준 px/초
+  const laps = st.laps / (Math.PI * 2);                  // 원을 그린 바퀴 수
+  let key;
+  if (st.turns >= 4) key = 'explorer';
+  else if (st.sprays >= 10) key = 'sprayer';
+  else if (st.breaths >= 4) key = 'breather';
+  else if (st.lifts >= 18) key = 'careful';
+  else if (time <= 20 && ratio < 3.2) key = 'speed';
+  else if (ratio >= 4.5) key = 'master';
+  else if (speed < 380 || time >= 70) key = 'healing';
+  else key = laps > st.flips * .5 ? 'circle' : 'wave';
+  return { key, time };
+}
+function showResult() {
+  if (!finishing || !$('start').hidden) return;
+  const { key, time } = pickType(), T = TYPES[key];
+  $('bubble').textContent = T.line;
+  $('rType').textContent = T.name;
+  $('rDesc').innerHTML = '';
+  $('rDesc').append(T.desc + ' · ');
+  const em = document.createElement('em'); em.textContent = time.toFixed(1) + '초'; $('rDesc').append(em);
+  // 말풍선은 안경 바로 위에
+  const v = new THREE.Vector3(0, .36, 0).project(camera);
+  $('bubble').style.top = Math.max(90, (1 - v.y) / 2 * innerHeight - 14) + 'px';
+  $('bubble').classList.add('show');
+  setTimeout(() => $('result').classList.add('show'), 350);
+  tone(660, 990, .12, .07, 'triangle'); tone(990, 1320, .14, .06, 'triangle', .12);
+}
+function hideResult() { $('bubble').classList.remove('show'); $('result').classList.remove('show'); }
+
+// ---------- 상태 ----------
+let playing = false, finishing = 0;
+function begin() {
+  initAudio(); if (ac) ac.resume();
+  dirtyUp();
+  baseQ.setFromEuler(new THREE.Euler(.08, .18, 0)); targetQ.copy(baseQ);
+  flipped = false; flipT = 0;
+  playing = true; finishing = 0;
+  resetStats(); hideResult(); setTool('cloth', false); oilHintShown = false; boostUntil = 0;
+  $('start').hidden = true;
+}
+$('go').onclick = begin;
+$('again').onclick = begin;
+$('home').onclick = () => { playing = false; up(); hideResult(); $('start').hidden = false; $('go').focus(); };
+
+// ---------- 입력 ----------
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+const ptr = { x: innerWidth * .72, y: innerHeight * .75, down: false, mode: null, lastX: 0, lastY: 0, speed: 0, seen: false };
+let flipT = 0, flipped = false;
+const flipFrom = new THREE.Quaternion(), flipTo = new THREE.Quaternion();
+let buzzT = 0, hitP = new THREE.Vector3(), hasHit = false, hitFace = 'out';
+function toNdc(cx, cy) { const r = canvas.getBoundingClientRect(); ndc.set((cx - r.left) / r.width * 2 - 1, -(cy - r.top) / r.height * 2 + 1); }
+function hitLens(cx, cy) {
+  toNdc(cx, cy); ray.setFromCamera(ndc, camera);
+  const hits = ray.intersectObjects(lenses.map(l => l.mesh), false);
+  for (const hit of hits) {                 // 정사각 평면 중 알 구멍 모양 안쪽만 렌즈로 인정
+    if (!hit.uv) continue;
+    const L = lenses.find(l => l.mesh === hit.object), u = hit.uv.x * S, v = hit.uv.y * S;
+    const px = Math.min(S - 1, Math.max(0, u | 0)), py = Math.min(S - 1, Math.max(0, v | 0));
+    if (L.maskData[(py * S + px) * 4 + 3] > 100) return { L, u, v, p: hit.point };
+  }
+  return null;
+}
+const wetBrush = mk(96, 96), wbg = wetBrush.getContext('2d');
+function stamp(L, x, y) {
+  const boost = performance.now() < boostUntil;
+  const size = boost ? 172 : 96, x0 = x - size / 2, y0 = y - size / 2;
+  // 천이 닿은 자리 중 젖어 있는 부분 = 기름 얼룩도 한 번에 지워지는 부분
+  wbg.globalCompositeOperation = 'source-over'; wbg.clearRect(0, 0, size, size);
+  wbg.drawImage(brush, 0, 0, size, size);
+  wbg.globalCompositeOperation = 'destination-in';
+  wbg.drawImage(L.wet, x0, y0, size, size, 0, 0, size, size);
+  for (const k in L.layers) {
+    const g = L.layers[k].g;
+    g.globalCompositeOperation = 'destination-out';
+    if (OILY[k] && !boost) {
+      g.globalAlpha = .3; g.drawImage(brush, x0, y0, size, size); g.globalAlpha = 1;   // 마른 천: 조금씩만
+      g.drawImage(wetBrush, x0, y0);                                                    // 젖은 곳: 깨끗하게
+    } else g.drawImage(brush, x0, y0, size, size);
+    g.globalCompositeOperation = 'source-over';
+  }
+  // 닦으면 물기도 조금씩 마름
+  L.wg.globalCompositeOperation = 'destination-out'; L.wg.globalAlpha = .2;
+  L.wg.drawImage(brush, x0, y0, size, size);
+  L.wg.globalAlpha = 1; L.wg.globalCompositeOperation = 'source-over';
+}
+// ---------- 세척제 · 입김 ----------
+// 진짜 물방울: 작은 볼록렌즈처럼 테두리는 어둡고, 위는 살짝 어둡고, 아래는 빛이 모여 밝고, 위 왼쪽에 반사점
+let gravAng = 0;                     // 렌즈 위에서 본 아래 방향 (캔버스 각도)
+function drawDrop(g, x, y, r, stretch = 1) {
+  if (r < .6) return;
+  g.save(); g.translate(x, y); g.rotate(gravAng - Math.PI / 2); g.scale(1, stretch); g.translate(0, (stretch - 1) * r * .3);
+  let gr = g.createRadialGradient(0, 0, 0, 0, 0, r);
+  gr.addColorStop(0, 'rgba(40,56,72,0)'); gr.addColorStop(.72, 'rgba(40,56,72,.05)'); gr.addColorStop(.9, 'rgba(40,56,72,.42)'); gr.addColorStop(1, 'rgba(40,56,72,0)');
+  g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill();
+  gr = g.createRadialGradient(0, -r * .3, 0, 0, -r * .3, r * .62);
+  gr.addColorStop(0, 'rgba(50,66,82,.22)'); gr.addColorStop(1, 'rgba(50,66,82,0)');
+  g.fillStyle = gr; g.beginPath(); g.arc(0, -r * .3, r * .62, 0, 7); g.fill();
+  gr = g.createRadialGradient(r * .1, r * .42, 0, r * .1, r * .42, r * .5);
+  gr.addColorStop(0, 'rgba(255,255,255,.75)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.beginPath(); g.arc(r * .1, r * .42, r * .5, 0, 7); g.fill();
+  g.save(); g.translate(-r * .35, -r * .42); g.rotate(-.5); g.scale(1, .58);
+  gr = g.createRadialGradient(0, 0, 0, 0, 0, r * .26);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.6, 'rgba(255,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r * .26, 0, 7); g.fill();
+  g.restore();
+  g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.arc(r * .28, -r * .1, Math.max(.5, r * .07), 0, 7); g.fill();
+  g.restore();
+}
+function inMask(L, x, y) {
+  if (x < 0 || y < 0 || x >= S || y >= S) return false;
+  return L.maskData[((y | 0) * S + (x | 0)) * 4 + 3] > 100;
+}
+function spraySpot(L, x, y) {
+  // 세게 뿌린 물: 넓게 튀고, 물줄기 여러 개가 생겨 아래로 흘러내림
+  const g = L.layers.spray.g;
+  for (let i = 0; i < 110; i++) {      // 스프레이: 고운 물방울이 촘촘히, 가끔 조금 큰 방울
+    const a = Math.random() * 6.28, rd = Math.sqrt(Math.random()) * 100, dx = x + Math.cos(a) * rd, dy = y + Math.sin(a) * rd;
+    const rr = 1.2 + 5.5 * Math.random() ** 3;
+    if (inMask(L, dx, dy)) drawDrop(g, dx, dy, rr, 1 + Math.min(.2, rr / 30));
+  }
+  const wr = L.wg.createRadialGradient(x, y, 0, x, y, 120);
+  wr.addColorStop(0, 'rgba(0,0,0,1)'); wr.addColorStop(.75, 'rgba(0,0,0,1)'); wr.addColorStop(1, 'rgba(0,0,0,0)');
+  L.wg.fillStyle = wr; L.wg.fillRect(x - 120, y - 120, 240, 240);
+  L.wetUntil = performance.now() + 9000; L.dirty = true;
+}
+// 물줄기: 실제 중력 방향(안경을 돌리면 바뀜)으로 흘러내리며 지나간 자리를 씻어냄
+const GL = [0, 0, 0];
+function flowDrops(dt) {
+  const mi = RMi.elements;
+  GL[0] = -mi[4]; GL[1] = -mi[5];                  // 렌즈 평면에서 본 아래 방향
+  const du = GL[0], dv = -GL[1], gl = Math.hypot(du, dv);
+  if (gl > .05) gravAng = Math.atan2(dv, du);
+  if (!playing || finishing) return;
+  for (const L of lenses) {
+    if (!L.drops.length) continue;
+    const sp = L.layers.spray.g;
+    for (let i = L.drops.length - 1; i >= 0; i--) {
+      const d = L.drops[i];
+      d.t += dt;
+      const acc = 700 * gl + 40;
+      d.vx += (gl > .05 ? du / gl : 0) * acc * dt; d.vy += (gl > .05 ? dv / gl : 0) * acc * dt;
+      d.vx *= .9; d.vy *= .9;
+      d.vx += Math.sin(d.t * 9 + d.wob) * 25 * dt * 10;  // 살짝 구불구불
+      const nx = d.x + d.vx * dt, ny = d.y + d.vy * dt;
+      const steps = Math.max(1, Math.ceil(Math.hypot(nx - d.x, ny - d.y) / 3));
+      for (let k = 1; k <= steps; k++) {
+        const x = d.x + (nx - d.x) * k / steps, y = d.y + (ny - d.y) * k / steps;
+        for (const key in L.layers) {
+          if (key === 'spray') continue;
+          const g = L.layers[key].g;
+          g.globalCompositeOperation = 'destination-out'; g.globalAlpha = OILY[key] ? .5 : 1;
+          g.beginPath(); g.arc(x, y, d.r * 1.5, 0, 7); g.fill();
+          g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+        }
+        const vl = Math.hypot(d.vx, d.vy) || 1, px = -d.vy / vl, py = d.vx / vl, w = d.r * .65;
+        sp.fillStyle = 'rgba(228,242,250,.06)'; sp.beginPath(); sp.arc(x, y, d.r * .8, 0, 7); sp.fill();
+        sp.fillStyle = 'rgba(255,255,255,.42)'; sp.beginPath(); sp.arc(x + px * w, y + py * w, 1.1, 0, 7); sp.fill();
+        sp.fillStyle = 'rgba(40,56,72,.2)'; sp.beginPath(); sp.arc(x - px * w, y - py * w, 1.2, 0, 7); sp.fill();
+        if (Math.random() < .035) drawDrop(sp, x + R(-w, w), y + R(-w, w), d.r * R(.25, .5), 1.1);   // 지나간 자리에 남는 작은 물방울
+        L.wg.fillStyle = '#000'; L.wg.beginPath(); L.wg.arc(x, y, d.r * 1.6, 0, 7); L.wg.fill();
+      }
+      d.x = nx; d.y = ny;
+      if (!inMask(L, d.x, d.y) || d.t > d.life) {     // 테 끝이나 힘이 다한 곳에 물방울로 맺힘
+        const bx = inMask(L, d.x, d.y) ? d.x : d.x - d.vx * dt * 2, by = inMask(L, d.x, d.y) ? d.y : d.y - d.vy * dt * 2;
+        drawDrop(sp, bx, by, d.r * 1.15, 1.3);
+        L.drops.splice(i, 1);
+      }
+    }
+    L.dirty = true;
+  }
+}
+let boostUntil = 0;                 // 입김 효과: 잠깐 동안 넓고 강하게 닦임
+function breathSpot(L, x, y) {
+  const g = L.layers.breath.g, r = 190;
+  const gr = g.createRadialGradient(x, y, 0, x, y, r);
+  gr.addColorStop(0, 'rgba(246,249,251,.8)'); gr.addColorStop(.6, 'rgba(246,249,251,.55)'); gr.addColorStop(1, 'rgba(246,249,251,0)');
+  g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+  for (let i = 0; i < 260; i++) {     // 김 서린 미세 물방울
+    const a = Math.random() * 6.28, rr = Math.sqrt(Math.random()) * r * .8;
+    g.fillStyle = `rgba(255,255,255,${R(.2, .5)})`; g.beginPath(); g.arc(x + Math.cos(a) * rr, y + Math.sin(a) * rr, R(.6, 1.8), 0, 7); g.fill();
+  }
+  L.wetUntil = Math.max(L.wetUntil, performance.now() + 2500); L.dirty = true;
+}
+function dryTick() {                // 입김 김은 금방 걷히고, 물기도 천천히 마름 (세척제 방울은 닦아야 사라짐)
+  const now = performance.now();
+  for (const L of lenses) {
+    if (now > L.wetUntil + 4000) continue;
+    const b = L.layers.breath.g;
+    b.globalCompositeOperation = 'destination-out'; b.fillStyle = 'rgba(0,0,0,.035)'; b.fillRect(0, 0, S, S); b.globalCompositeOperation = 'source-over';
+    if (now > L.wetUntil) { L.wg.globalCompositeOperation = 'destination-out'; L.wg.fillStyle = 'rgba(0,0,0,.08)'; L.wg.fillRect(0, 0, S, S); L.wg.globalCompositeOperation = 'source-over'; }
+    L.dirty = true;
+  }
+}
+setInterval(dryTick, 100);
+function rubTo(h) {
+  const L = h.L;
+  if (L.last) {
+    const dx = h.u - L.last.u, dy = h.v - L.last.v, d = Math.hypot(dx, dy);
+    if (d > 70) { L.last = h; return; }
+    const steps = Math.floor(d / 6);
+    for (let i = 1; i <= steps; i++) { const t = i / steps; stamp(L, L.last.u + dx * t, L.last.v + dy * t); }
+    if (steps) { L.dirty = true; L.last = h; st.rubUV += d; }
+  } else { stamp(L, h.u, h.v); L.dirty = true; L.last = h; }
+  for (const o of lenses) if (o !== L) o.last = null;
+}
+// ---------- 도구 ----------
+const TOOLS = ['cloth', 'spray', 'breath'], TOOL_NAME = { cloth: '천', spray: '세척제', breath: '입김' };
+let tool = 'cloth', toastT = 0, oilHintShown = false;
+function toast(msg, ms = 1400) {
+  $('toast').textContent = msg; $('toast').classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('show'), ms);
+}
+function setTool(t, announce = true) {
+  tool = t;
+  for (const b of document.querySelectorAll('.tools button')) b.setAttribute('aria-pressed', b.dataset.tool === t);
+  if (announce) { toast(TOOL_NAME[t]); tone(700, 900, .06, .04, 'triangle'); }
+}
+for (const b of document.querySelectorAll('.tools button')) b.onclick = () => setTool(b.dataset.tool);
+addEventListener('keydown', e => { const i = '123'.indexOf(e.key); if (i >= 0 && playing) setTool(TOOLS[i]); });
+
+// 세척제 병 (돼지 게임의 호스 노즐처럼 화면 오른쪽 아래에서 커서를 겨눔)
+const bottle = new THREE.Group();
+{
+  const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xbfe6ff, roughness: .12, metalness: 0, transparent: true, opacity: .55, clearcoat: 1, envMapIntensity: 1.4 });
+  const liquid = new THREE.MeshStandardMaterial({ color: 0x5ec3ff, roughness: .2, transparent: true, opacity: .8 });
+  const white = new THREE.MeshStandardMaterial({ color: 0xf4f6f8, roughness: .35 });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(.13, .14, .46, 32), glassMat); body.position.set(0, -.36, -.16);
+  const liq = new THREE.Mesh(new THREE.CylinderGeometry(.115, .125, .3, 32), liquid); liq.position.set(0, -.43, -.16);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(.06, .08, .08, 24), white); neck.position.set(0, -.1, -.16);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(.11, .1, .26), white); head.position.set(0, -.02, -.08);
+  const trig = new THREE.Mesh(new THREE.BoxGeometry(.05, .16, .04), white); trig.position.set(0, -.1, .0); trig.rotation.x = .3;
+  const noz = new THREE.Mesh(new THREE.CylinderGeometry(.022, .03, .06, 16), white); noz.rotation.x = Math.PI / 2; noz.position.set(0, -.01, .06);
+  bottle.add(body, liq, neck, head, trig, noz);
+  bottle.userData.trig = trig;
+  bottle.visible = false;
+  scene.add(bottle);
+}
+const PN = 320, pPos = new Float32Array(PN * 3), pVel = new Float32Array(PN * 3), pLife = new Float32Array(PN);
+const pGeo = new THREE.BufferGeometry(); pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+const mist = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0xe6f6ff, size: .018, transparent: true, opacity: .85, depthWrite: false }));
+mist.frustumCulled = false; scene.add(mist);
+let pNext = 0;
+const nozW = new THREE.Vector3(), aimW = new THREE.Vector3();
+function emitMist(target) {
+  bottle.updateMatrixWorld(); nozW.set(0, -.01, .1).applyMatrix4(bottle.matrixWorld);
+  for (let i = 0; i < 40; i++) {
+    const k = pNext++ % PN, o = k * 3;
+    pPos[o] = nozW.x; pPos[o + 1] = nozW.y; pPos[o + 2] = nozW.z;
+    aimW.copy(target).sub(nozW).multiplyScalar(R(3.2, 4.4));
+    pVel[o] = aimW.x + R(-.25, .25); pVel[o + 1] = aimW.y + R(-.25, .25); pVel[o + 2] = aimW.z + R(-.1, .1);
+    pLife[k] = R(.28, .4);
+  }
+}
+let sprayT = 0, breathOn = false, sprayHintShown = false;
+function noiseBurst(dur, freq, type, vol) {
+  if (!ac || !soundOn) return;
+  const t = ac.currentTime, src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  src.buffer = noiseBuf; f.type = type; f.frequency.value = freq;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  src.connect(f).connect(g).connect(ac.destination); src.start(t); src.stop(t + dur + .05);
+}
+function doSpray(h, now) {
+  sprayT = now;
+  aimW.copy(h ? h.p : pin);
+  emitMist(aimW.clone());
+  noiseBurst(.4, 3200, 'highpass', .3);
+  buzz(15);
+  bottle.userData.kick = 1;
+  if (h) setTimeout(() => { if (playing && !finishing) spraySpot(h.L, h.u, h.v); }, 90);
+  if (h && !sprayHintShown) { sprayHintShown = true; toast('세척제로 적신 곳은 지문·기름까지 천으로 한 번에 닦여요', 3000); }
+}
+
+canvas.addEventListener('pointerdown', e => {
+  ptr.x = e.clientX; ptr.y = e.clientY; ptr.seen = true;
+  canvas.setPointerCapture(e.pointerId);
+  ptr.down = true; ptr.lastX = e.clientX; ptr.lastY = e.clientY;
+  // 우클릭 = 도구 바꾸기 / 왼쪽(터치) = 렌즈 위면 지금 도구 사용, 렌즈 밖이면 회전 / 가운데 버튼 = 회전
+  if (e.button === 2) {
+    ptr.down = false;
+    if (playing && !finishing) setTool(TOOLS[(TOOLS.indexOf(tool) + 1) % TOOLS.length]);
+    return;
+  }
+  const h = e.button === 0 && playing && !finishing ? hitLens(e.clientX, e.clientY) : null;
+  ptr.mode = h ? (tool === 'cloth' ? 'rub' : tool) : 'turn';
+  if (ptr.mode === 'turn') { flipT = 0; targetQ.copy(baseQ); }
+  for (const L of lenses) L.last = null;
+  if (h && !st.t0) st.t0 = performance.now();
+  if (h && tool === 'cloth') { rubTo(h); hitP.copy(h.p); hitFace = h.L.face; hasHit = true; st.lifts++; }
+  if (h && tool === 'spray') { doSpray(h, performance.now()); st.sprays++; hitP.copy(h.p); hasHit = true; }
+  if (h && tool === 'breath') {
+    st.breaths++; breathSpot(h.L, h.u, h.v); puffAt(e.clientX, e.clientY);
+    boostUntil = performance.now() + 3500;
+    noiseBurst(.8, 650, 'lowpass', .3); buzz(30);
+    setTool('cloth', false);
+    toast('하~ 3초 동안 넓게, 기름까지 싹 닦여요!', 2200);
+    ptr.down = false; ptr.mode = null;    // 다음 누름부터 바로 닦기
+    $('ring').classList.remove('down');
+    return;
+  }
+  st.turnPx = 0; st.lastAng = null;
+  if (ac && ac.state === 'suspended') ac.resume();
+  $('ring').classList.add('down');
+});
+addEventListener('pointermove', e => {
+  ptr.x = e.clientX; ptr.y = e.clientY; ptr.seen = true;
+  $('ring').style.transform = `translate(${e.clientX}px,${e.clientY}px)`;
+  $('ring').style.opacity = e.pointerType === 'touch' ? 0 : 1;
+  if (!ptr.down) return;
+  const dx = e.clientX - ptr.lastX, dy = e.clientY - ptr.lastY;
+  ptr.speed = Math.min(1, ptr.speed * .6 + Math.hypot(dx, dy) / 40 * .4);
+  ptr.lastX = e.clientX; ptr.lastY = e.clientY;
+  if (ptr.mode === 'turn') {           // 360도 자유 회전
+    flipT = 0; st.turnPx += Math.hypot(dx, dy);
+    targetQ.premultiply(qa.setFromAxisAngle(AY, dx * .009));
+    targetQ.premultiply(qa.setFromAxisAngle(AX, dy * .009));
+    targetQ.normalize();
+    return;
+  }
+  if ((ptr.mode === 'spray' || ptr.mode === 'breath') && playing && !finishing) {
+    const h = hitLens(e.clientX, e.clientY);
+    if (h) { hitP.copy(h.p); hasHit = true; }
+    return;
+  }
+  if (ptr.mode === 'rub' && playing && !finishing) {
+    const h = hitLens(e.clientX, e.clientY);
+    if (h) {
+      rubTo(h); hitP.copy(h.p); hitFace = h.L.face; hasHit = true;
+      const m = Math.hypot(dx, dy);
+      if (m > 3) {                     // 원 그리기(같은 방향으로 꺾임) vs 왕복(정반대로 뒤집힘) 구분
+        st.rubPx += m;
+        const ang = Math.atan2(dy, dx);
+        if (st.lastAng !== null) {
+          let da = ang - st.lastAng; da = Math.atan2(Math.sin(da), Math.cos(da));
+          if (Math.abs(da) > 2.4) { st.flips++; st.lastSign = 0; }
+          else if (Math.abs(da) > .04 && Math.abs(da) < 1.2) { const sg = Math.sign(da); if (sg === st.lastSign) st.laps += Math.abs(da); st.lastSign = sg; }
+        }
+        st.lastAng = ang;
+      }
+      const now = performance.now();
+      if (ptr.speed > .15 && now - buzzT > 90) { buzzT = now; buzz(Math.round(6 + ptr.speed * 10)); }
+    } else for (const L of lenses) L.last = null;
+  }
+});
+function up() { breathOn = false; if (ptr.mode === 'turn' && st.turnPx > 40 && playing) st.turns++; st.turnPx = 0; ptr.down = false; ptr.mode = null; ptr.speed = 0; hasHit = false; $('ring').classList.remove('down'); }
+addEventListener('pointerup', up); addEventListener('pointercancel', up);
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+function puffAt(x, y) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const p = document.createElement('div'); p.className = 'puff'; p.style.left = x + 'px'; p.style.top = y + 'px';
+  document.body.appendChild(p); setTimeout(() => p.remove(), 950);
+}
+$('ring').style.transform = `translate(${ptr.x}px,${ptr.y}px)`;
+
+// ---------- 완료 ----------
+function surfaceDone(L, now) {
+  L.done = true; L.shine = now; L.last = null;
+  for (const k in L.layers) L.layers[k].g.clearRect(0, 0, S, S);
+  tone(1500, 2100, .18, .08, 'sine');
+  buzz(25);
+}
+function finish() {
+  finishing = performance.now();
+  for (const L of lenses) for (const k in L.layers) L.layers[k].g.clearRect(0, 0, S, S);
+  tone(1320, 1320, .9, .14); tone(1980, 1980, 1.1, .09, 'sine', .08); tone(2640, 2640, .8, .05, 'sine', .16);
+  buzz([30, 50, 30, 50, 80]);
+  setTimeout(showResult, 1500);
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    for (let i = 0; i < 12; i++) setTimeout(() => {
+      const s = document.createElement('div'); s.className = 'star';
+      s.style.left = innerWidth * (.3 + Math.random() * .4) + 'px'; s.style.top = innerHeight * (.35 + Math.random() * .25) + 'px';
+      document.body.appendChild(s); setTimeout(() => s.remove(), 1200);
+    }, i * 70);
+  }
+}
+
+// ---------- 화면 ----------
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  baseD = Math.max(1.25 / (2 * half * camera.aspect) * 1.35, .55 / (2 * half) * 1.9, 2.2);
+  placeCamera();
+  camera.updateProjectionMatrix();
+}
+// 스크롤(휠)로 확대·축소: 0.7배 ~ 4배
+let baseD = 2.2, zoom = 1, zoomTarget = 1;
+function placeCamera() { const d = baseD / zoom; camera.position.set(0, .16 * d / baseD, d); camera.lookAt(0, 0, 0); }
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  zoomTarget = Math.min(4, Math.max(.7, zoomTarget * Math.exp(-e.deltaY * .0015)));
+}, { passive: false });
+addEventListener('resize', resize); resize();
+
+const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -.2), tmp = new THREE.Vector3(), pin = new THREE.Vector3();
+let pinZ = .25, clothReady = false, acc = 0, lastProg = 0, squeakT = 0, prev = performance.now(), progress = 0;
+function loop(now) {
+  const dt = Math.min(.05, (now - prev) / 1000); prev = now;
+  const t = now / 1000;
+
+  // 안경
+  prevRigQ.copy(rig.quaternion);
+  if (flipT && now > flipT) {
+    const k = Math.min(1, (now - flipT) / 900), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    baseQ.slerpQuaternions(flipFrom, flipTo, e);
+    targetQ.copy(baseQ);
+    if (k >= 1) flipT = 0;
+  } else if (!flipT) baseQ.rotateTowards(targetQ, MAX_TURN * dt);
+  let extra = 0;
+  if (finishing) { const k = Math.min(1, (now - finishing) / 1400); extra = (1 - Math.pow(1 - k, 3)) * Math.PI * 2; }
+  rig.quaternion.copy(baseQ).premultiply(spinQ.setFromAxisAngle(AY, extra));
+
+  // 얼룩
+  for (const L of lenses) {
+    const st = finishing || L.shine, k = st ? (now - st) / 900 : 9;
+    if (k < 1.15) composite(L, k < 1 ? k : -1);
+    else if (L.dirty) { composite(L); L.dirty = false; }
+  }
+  if (playing && !finishing && now - lastProg > 100) {
+    lastProg = now;
+    let done = 0;
+    for (const L of lenses) {
+      if (!L.done && 1 - alphaSum(L) / L.init >= .93) surfaceDone(L, now);   // 거의 다 닦인 면은 마무리로 반짝
+      if (L.done) done++;
+    }
+    progress = done / lenses.length;
+    if (done === lenses.length) finish();
+    else if (!flipped && lenses.every(L => L.face !== 'out' || L.done)) {
+      // 바깥 면을 다 닦으면 안경이 저절로 뒤집혀 안쪽 면을 보여줌
+      flipped = true; flipT = now + 500;
+      flipFrom.copy(baseQ);
+      flipTo.setFromEuler(new THREE.Euler(.08, Math.PI + .18, 0));
+    }
+  }
+
+  // 천
+  const rubbing = ptr.down && ptr.mode === 'rub';
+  RMiPrev.copy(RMi); rig.updateMatrixWorld(); RM.copy(rig.matrixWorld); RMi.copy(RM).invert();
+  if (!RMiPrev.elements[0] && !RMiPrev.elements[1] && !RMiPrev.elements[2]) RMiPrev.copy(RMi);
+  flowDrops(dt);
+  if (rubbing && playing && !finishing) st.rubTime += dt;
+  toNdc(ptr.x, ptr.y); ray.setFromCamera(ndc, camera);
+  if (rubbing && hasHit) {
+    onTop = false;
+    // 천을 렌즈 면에 바짝 대고, 그 앞에서 멈추게
+    // 손끝은 렌즈 면에 수직으로, 테 앞면 바로 위에서 천을 누름 (비스듬히 봐도 안경 안으로 들어가지 않게)
+    toL(RMi.elements, hitP.x, hitP.y, hitP.z, LP);
+    const fc = colliders[0];
+    if (fc) LP[2] = hitFace === 'in' ? fc.b[2] - PAD - .015 : fc.b[5] + PAD + .015;
+    const me = RM.elements;
+    tmp.set(me[0] * LP[0] + me[4] * LP[1] + me[8] * LP[2] + me[12], me[1] * LP[0] + me[5] * LP[1] + me[9] * LP[2] + me[13], me[2] * LP[0] + me[6] * LP[1] + me[10] * LP[2] + me[14]);
+    pinZ = tmp.z;
+    pin.lerp(tmp, Math.min(1, dt * 30));
+  } else {
+    // 커서가 안경을 가리키면 천이 그 표면 바로 위에 내려앉아 걸쳐짐.
+    // 안경이 돌아가는 중이거나 안경 밖을 가리키면 안경의 가장 앞부분보다 앞에서 늘어짐(돌아가는 안경이 천을 쓸고 지나가지 않게)
+    const rotating = flipT || finishing || ptr.mode === 'turn' || baseQ.angleTo(targetQ) > .01;
+    const gh = rotating ? null : rayGlasses(ray.ray.origin, ray.ray.direction);
+    onTop = !!(gh && gh.top);
+    if (gh) {
+      tmp.copy(gh.p).addScaledVector(gh.n, PAD + .045);
+      pushOut(tmp); pinZ = tmp.z;
+      pin.lerp(tmp, Math.min(1, dt * 20));
+    } else {
+      let idleZ = colliders.length ? Math.min(camera.position.z - .6, Math.max(.25, glassesFrontZ() + PAD + (rotating ? .35 : .12))) : .25;
+      // 커서가 안경보다 위쪽이면 천을 안경 바로 위(같은 깊이)에 들고 있게 → 내리면 테 위로 앞뒤로 걸쳐짐
+      if (!rotating && colliders.length) {
+        const me = RM.elements, cb = colliders[0].b, cz = (cb[2] + cb[5]) / 2;
+        const wz = me[2] * 0 + me[6] * cb[4] + me[10] * cz + me[14], wy = me[1] * 0 + me[5] * cb[4] + me[9] * cz + me[13];
+        plane.constant = -wz;
+        if (ray.ray.intersectPlane(plane, tmp) && tmp.y > wy + .06) { idleZ = wz; onTop = true; }   // 위에서는 천을 테와 엇갈리게 들고 있다가 내리면 앞뒤로 나뉘어 걸침
+      }
+      pinZ += (idleZ - pinZ) * Math.min(1, dt * 10);
+      if (rotating && idleZ > pinZ) pinZ = idleZ;      // 돌아가는 중엔 늦지 않게 바로 들어 올림
+      plane.constant = -pinZ;
+      if (ray.ray.intersectPlane(plane, tmp)) { pushOut(tmp); pin.lerp(tmp, Math.min(1, dt * 30)); }
+    }
+  }
+  pushOut(pin);
+  if (!clothReady) { plane.constant = -.25; ray.ray.intersectPlane(plane, pin); clothInit(pin.x, pin.y, pin.z); clothReady = true; }
+  acc += dt;
+  // 안경이 이번 프레임에 돈 만큼을 잘게 나눠서 천 계산에 반영 (한 번에 휙 돌아 천을 꿰뚫지 않게)
+  let n = 0; while (acc > 1 / 90 && n < 4) { acc -= 1 / 90; n++; }
+  if (n === 4) acc = 0;
+  curRigQ.copy(rig.quaternion);
+  const turned = prevRigQ.angleTo(curRigQ);
+  const steps = Math.min(6, Math.max(n, Math.ceil(turned / .03)));
+  for (let k = 1; k <= steps; k++) {
+    if (turned > 1e-4) {
+      stepQ.slerpQuaternions(prevRigQ, curRigQ, k / steps); rig.quaternion.copy(stepQ);
+      RMiPrev.copy(RMi); rig.updateMatrixWorld(); RM.copy(rig.matrixWorld); RMi.copy(RM).invert();
+    }
+    clothStep(n ? (n / steps) / 90 : 1 / 90 / steps, pin);
+  }
+  if (turned > 1e-4) { rig.quaternion.copy(curRigQ); rig.updateMatrixWorld(); RM.copy(rig.matrixWorld); RMi.copy(RM).invert(); }
+  cgeo.attributes.position.array.set(cpos);
+  cgeo.attributes.position.needsUpdate = true;
+  cgeo.computeVertexNormals();
+  const showTools = playing && !finishing && $('start').hidden;
+  clothMesh.visible = tool === 'cloth' && (ptr.seen || !matchMedia('(pointer:coarse)').matches);
+  // 세척제 병: 커서 오른쪽 아래에서 커서 쪽을 겨눔
+  bottle.visible = tool === 'spray' && showTools;
+  if (bottle.visible) {
+    const bz = Math.min(.6, camera.position.z - .9);   // 확대해도 병이 카메라 뒤로 넘어가지 않게
+    plane.constant = -bz; ray.ray.intersectPlane(plane, tmp);
+    const k = bottle.userData.kick || 0, sc = Math.min(1, (camera.position.z - bz) / 1.6);
+    bottle.scale.setScalar(sc);
+    bottle.position.lerp(tmp.set(tmp.x + .32 * sc, tmp.y - .28 * sc, bz + k * .03), Math.min(1, dt * 18));
+    aimW.copy(hasHit && ptr.down ? hitP : pin);
+    bottle.lookAt(aimW);
+    bottle.userData.trig.rotation.x = .3 - k * .5;
+    bottle.userData.kick = Math.max(0, k - dt * 6);
+    if (ptr.down && ptr.mode === 'spray' && now - sprayT > 260) {   // 누르고 있으면 연속 분사
+      const h = hitLens(ptr.x, ptr.y); doSpray(h, now);
+    }
+  }
+  $('ring').classList.toggle('boost', now < boostUntil);
+  // 분무 입자
+  for (let k = 0; k < PN; k++) {
+    const o = k * 3;
+    if (pLife[k] > 0) {
+      pLife[k] -= dt;
+      pPos[o] += pVel[o] * dt; pPos[o + 1] += pVel[o + 1] * dt - dt * dt * 2; pPos[o + 2] += pVel[o + 2] * dt;
+      if (pLife[k] <= 0) pPos[o + 1] = -99;
+    }
+  }
+  pGeo.attributes.position.needsUpdate = true;
+  $('tools').hidden = !showTools; $('hint').hidden = !showTools || matchMedia('(pointer:coarse)').matches;
+  // 마른 천으로 기름 얼룩을 한참 닦고 있으면 한 번만 귀띔
+  if (!oilHintShown && st.rubTime > 4 && !st.sprays && !st.breaths && playing && !finishing) {
+    oilHintShown = true;
+    toast('번들거리는 지문·기름은 세척제나 입김으로 적신 뒤 닦으면 한 번에 지워져요', 4200);
+  }
+
+  // 문지르는 소리
+  if (ac && noiseGain) {
+    const on = soundOn && rubbing && playing && !finishing;
+    noiseGain.gain.setTargetAtTime(on ? ptr.speed * .22 : 0, ac.currentTime, .04);
+    noiseFilter.frequency.setTargetAtTime(1500 + ptr.speed * 2600, ac.currentTime, .05);
+    if (on && ptr.speed > .35 && now - squeakT > 260 && Math.random() < .25 + progress * .6) {
+      squeakT = now; const f = 900 + progress * 700 + Math.random() * 200;
+      tone(f, f * 1.5, .09, .05 + progress * .05, 'triangle');
+    }
+  }
+  ptr.speed *= .9;
+  if (Math.abs(zoomTarget - zoom) > .0005) { zoom += (zoomTarget - zoom) * Math.min(1, dt * 12); placeCamera(); }
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
